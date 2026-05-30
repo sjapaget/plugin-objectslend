@@ -28,6 +28,8 @@ CREATE TABLE galette_lend_rents (
   status_id int(10) unsigned NOT NULL,
   adherent_id int(10) unsigned DEFAULT NULL,
   comments varchar(200) NOT NULL,
+  lent_by_id int(10) unsigned NULL DEFAULT NULL,
+  returned_by_id int(10) unsigned NULL DEFAULT NULL,
   PRIMARY KEY (rent_id),
   KEY date_begin (date_begin),
   FOREIGN KEY FK_rent_adherent_1 (adherent_id) REFERENCES galette_adherents (id_adh) ON DELETE CASCADE ON UPDATE CASCADE,

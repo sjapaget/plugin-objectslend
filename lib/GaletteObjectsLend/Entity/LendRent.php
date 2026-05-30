@@ -41,6 +41,8 @@ use Galette\Repository\Members;
  * @property ?string $date_end
  * @property int     $status_id
  * @property ?int    $adherent_id
+ * @property ?int    $lent_by_id
+ * @property ?int    $returned_by_id
  * @property string  $comments
  * @property bool    $in_stock
  * @property string  $status_text
@@ -48,6 +50,10 @@ use Galette\Repository\Members;
  * @property string  $prenom_adh
  * @property string  $pseudo_adh
  * @property string  $email_adh
+ * @property ?string $lent_by_nom_adh
+ * @property ?string $lent_by_prenom_adh
+ * @property ?string $returned_by_nom_adh
+ * @property ?string $returned_by_prenom_adh
  */
 class LendRent
 {
@@ -63,6 +69,8 @@ class LendRent
         'date_end' => 'datetime',
         'status_id' => 'integer',
         'adherent_id' => 'integer',
+        'lent_by_id' => 'integer',
+        'returned_by_id' => 'integer',
         'comments' => 'varchar(200)'
     ];
     private int $rent_id;
@@ -72,6 +80,8 @@ class LendRent
     private ?string $date_end;
     private ?int $status_id;
     private ?int $adherent_id;
+    private ?int $lent_by_id = null;
+    private ?int $returned_by_id = null;
     private string $comments = '';
     private bool $in_stock;
 
@@ -80,6 +90,10 @@ class LendRent
     private ?string $nom_adh = '';
     private ?string $prenom_adh = '';
     private ?string $pseudo_adh = '';
+    private ?string $lent_by_nom_adh = null;
+    private ?string $lent_by_prenom_adh = null;
+    private ?string $returned_by_nom_adh = null;
+    private ?string $returned_by_prenom_adh = null;
     private ?string $email_adh = '';
 
     /**
@@ -130,6 +144,8 @@ class LendRent
         if ($r->adherent_id !== null) {
             $this->adherent_id = (int)$r->adherent_id;
         }
+        $this->lent_by_id = $r->lent_by_id !== null ? (int)$r->lent_by_id : null;
+        $this->returned_by_id = $r->returned_by_id !== null ? (int)$r->returned_by_id : null;
         $this->comments = $r->comments;
     }
 
@@ -221,6 +237,18 @@ class LendRent
                     PREFIX_DB . LEND_PREFIX . LendStatus::TABLE . '.status_id = ' . PREFIX_DB
                         . LEND_PREFIX . self::TABLE . '.status_id'
                 )
+                ->join(
+                    [PREFIX_DB . 'adh_lent_by' => PREFIX_DB . Adherent::TABLE],
+                    PREFIX_DB . 'adh_lent_by.id_adh = ' . PREFIX_DB . LEND_PREFIX . self::TABLE . '.lent_by_id',
+                    ['lent_by_nom_adh' => 'nom_adh', 'lent_by_prenom_adh' => 'prenom_adh'],
+                    'left'
+                )   
+                ->join(
+                    [PREFIX_DB . 'adh_returned_by' => PREFIX_DB . Adherent::TABLE],
+                    PREFIX_DB . 'adh_returned_by.id_adh = ' . PREFIX_DB . LEND_PREFIX . self::TABLE . '.returned_by_id',
+                    ['returned_by_nom_adh' => 'nom_adh', 'returned_by_prenom_adh' => 'prenom_adh'], 
+                    'left'
+                ) 
                 ->where(['object_id' => $object_id])
                 ->order($order);
 
@@ -240,6 +268,10 @@ class LendRent
                 $rt->nom_adh = $r->nom_adh;
                 $rt->pseudo_adh = $r->pseudo_adh;
                 $rt->email_adh = $r->email_adh;
+                $rt->lent_by_nom_adh = $r->lent_by_nom_adh;
+                $rt->lent_by_prenom_adh = $r->lent_by_prenom_adh;
+                $rt->returned_by_nom_adh = $r->returned_by_nom_adh;
+                $rt->returned_by_prenom_adh = $r->returned_by_prenom_adh;
                 $rents[] = $rt;
             }
 
@@ -260,7 +292,7 @@ class LendRent
      * @param int    $object_id Object ID
      * @param string $comments  Comment to add on lend that will be closed
      */
-    public static function closeAllRentsForObject(int $object_id, string $comments): bool
+    public static function closeAllRentsForObject(int $object_id, string $comments, ?int $returned_by_id = null): bool
     {
         global $zdb;
 
@@ -278,6 +310,9 @@ class LendRent
                 $rent = new LendRent($r);
                 $rent->date_end = date('Y-m-d H:i:s');
                 $rent->comments = $comments; //FIXME: will replace any existing comments :/
+                if ($returned_by_id !== null) {
+                    $rent->returned_by_id = $returned_by_id;
+                }
                 $rent->store();
             }
 
@@ -361,6 +396,8 @@ class LendRent
     {
         switch ($name) {
             case 'adherent_id':
+            case 'lent_by_id':
+            case 'returned_by_id':
                 if ((int)$value > 0) {
                     $this->$name = (int)$value;
                 } else {

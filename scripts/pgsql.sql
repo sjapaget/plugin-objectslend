@@ -76,6 +76,8 @@ CREATE TABLE galette_lend_rents (
     status_id integer REFERENCES galette_lend_status (status_id) ON DELETE RESTRICT ON UPDATE CASCADE,
     adherent_id integer REFERENCES galette_adherents (id_adh) ON DELETE CASCADE ON UPDATE CASCADE,
     comments character varying(200) NOT NULL,
+    lent_by_id integer NULL DEFAULT NULL,
+    returned_by_id integer NULL DEFAULT NULL,
     PRIMARY KEY (rent_id)
 );
 

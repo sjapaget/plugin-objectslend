@@ -48,6 +48,8 @@
         },
         {'label': _T("Name", "objectslend")},
         {'label': _T("Comments", "objectslend")},
+        {'label': _T("Lent by", "objectslend")},
+        {'label': _T("Returned by", "objectslend")},
     ] %}
 
     {{ parent() }}
@@ -66,10 +68,12 @@
                 {{ rent.nom_adh }} {{ rent.prenom_adh }}
             </td>
             <td>{{ rent.comments }}</td>
+            <td>{{ rent.lent_by_nom_adh ? rent.lent_by_nom_adh ~ ' ' ~ rent.lent_by_prenom_adh : '' }}</td>
+            <td>{{ rent.returned_by_nom_adh ? rent.returned_by_nom_adh ~ ' ' ~ rent.returned_by_prenom_adh : '' }}</td>
         </tr>
     {% else %}
         <tr>
-            <td colspan="7" class="center">{{ _T("No lend found", "objectslend") }}</td>
+            <td colspan="9" class="center">{{ _T("No lend found", "objectslend") }}</td>
         </tr>
     {% endfor %}
 {% endblock %}

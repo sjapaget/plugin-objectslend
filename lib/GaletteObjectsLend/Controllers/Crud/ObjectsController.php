@@ -147,6 +147,7 @@ class ObjectsController extends AbstractPluginController
                 'filters' => $filters,
                 'lendsprefs' => $lendsprefs->getPreferences(),
                 'olendsprefs' => $lendsprefs,
+                'can_lend_on_behalf' => $lendsprefs->canLendOnBehalf($this->login),
                 'time' => time(),
                 'module_id' => $this->getModuleId(),
                 'categories' => $categories_list
@@ -557,7 +558,7 @@ class ObjectsController extends AbstractPluginController
             'olendsprefs'   => $lendsprefs,
             'ajax'          => $this->isAjax($request),
             'takeorgive'    => $action,
-            'adh_selected'  => ($this->login->isSuperadmin() ? null : $this->login->id),
+            'adh_selected'  => ($lendsprefs->canLendOnBehalf($this->login) ? null : $this->login->id),
             'contribution'  => new Contribution($this->zdb, $this->login)
 
         ];
@@ -601,21 +602,22 @@ class ObjectsController extends AbstractPluginController
                     );
             }
 
-            // members
-            $m = new Members();
-            $members = $m->getDropdownMembers(
-                $this->zdb,
-                $this->login,
-                ($this->login->isSuperadmin() ? null : $this->login->id)
-            );
+            if ($lendsprefs->canLendOnBehalf($this->login)) {
+                $m = new Members();
+                $members = $m->getDropdownMembers(
+                    $this->zdb,
+                    $this->login,
+                    null
+                );
 
-            $params['members'] = [
-                'filters'   => $m->getFilters(),
-                'count'     => $m->getCount()
-            ];
+                $params['members'] = [
+                    'filters'   => $m->getFilters(),
+                    'count'     => $m->getCount()
+                ];
 
-            if (count($members)) {
-                $params['members']['list'] = $members;
+                if (count($members)) {
+                    $params['members']['list'] = $members;
+                }
             }
             $params['require_calendar'] = true;
             $params['rent_price'] = str_replace([ ',', ' '], [ '.', ''], $object->rent_price); //FIXME :/
@@ -645,7 +647,7 @@ class ObjectsController extends AbstractPluginController
         } else {
             if (
                 !$lendsprefs->{Preferences::PARAM_ENABLE_MEMBER_RENT_OBJECT}
-                || !($this->login->isAdmin() || $this->login->isStaff() || $this->login->id == $object->getIdAdh())
+                || !($this->login->isAdmin() || $this->login->isStaff() || $this->login->id == $object->getIdAdh() || $lendsprefs->canLendOnBehalf($this->login))
             ) {
                 Analog::log(
                     'Trying to return an object without appropriate rights! (Object '
@@ -724,8 +726,11 @@ class ObjectsController extends AbstractPluginController
         $rent->status_id = $post['status'];
         $rent->date_forecast = $post['expected_return'];
 
-        if ($post[Adherent::PK] ?? null && ($this->login->isAdmin() || $this->login->isStaff())) {
+        if ($post[Adherent::PK] ?? null && $lendsprefs->canLendOnBehalf($this->login)) {
             $rent->adherent_id = $post[Adherent::PK];
+            if ($rent->adherent_id !== $this->login->id) {
+                $rent->lent_by_id = $this->login->id;
+            }
         } else {
             $rent->adherent_id = $this->login->id;
         }
@@ -859,7 +864,7 @@ class ObjectsController extends AbstractPluginController
 
         if (
             !$lendsprefs->{Preferences::PARAM_ENABLE_MEMBER_RENT_OBJECT}
-            || !($this->login->isAdmin() || $this->login->isStaff() || $this->login->id == $object->getIdAdh())
+            || !($this->login->isAdmin() || $this->login->isStaff() || $this->login->id == $object->getIdAdh() || $lendsprefs->canLendOnBehalf($this->login))
         ) {
             Analog::log(
                 'Trying to return an object without appropriate rights! (Object '
@@ -882,7 +887,7 @@ class ObjectsController extends AbstractPluginController
         }
 
         // close olds object rents
-        LendRent::closeAllRentsForObject($object_id, '');
+        LendRent::closeAllRentsForObject($object_id, '', $this->login->id == $object->getIdAdh() ? null : $this->login->id);
 
         // Ajout d'un nouveau statut "objet loué"
         $rent = new LendRent();

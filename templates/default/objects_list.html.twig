@@ -379,7 +379,7 @@
                             }
                         ]|merge(actions) %}
                     {% endif %}
-                {% elseif login.isAdmin() or login.isStaff() or login.id == object.getIdAdh() %}
+                {% elseif login.isAdmin() or login.isStaff() or login.id == object.getIdAdh() or can_lend_on_behalf %}
                     {% set actions = [
                         {
                             'label': _T("Give back", "objectslend"),
