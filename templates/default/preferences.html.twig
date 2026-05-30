@@ -44,6 +44,26 @@
     </div>
 {% endmacro %}
 
+{% macro level_radio(label, name, tip, options) %}
+    <div class="field">
+        <div class="inline fields">
+            <label title="{{ tip|e() }}">{{ label }}
+    {% if tip is not null %}
+                <i class="circular small basic question icon tooltip" data-html="{{ tip|e() }}"></i>
+    {% endif %}
+            </label>
+            {% for option in options %}
+            <div class="field inline">
+                <div class="ui radio checkbox">
+                    <input type="radio" name="{{ name }}" id="{{ option.id }}" value="{{ option.value }}" {% if option.checked %}checked="checked"{% endif %}/>
+                    <label for="{{ option.id }}">{{ option.label }}</label>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endmacro %}
+
 {% block content %}
 <form action="{{ url_for("store_objectlend_preferences") }}" method="post" class="ui form">
     <div class="ui stackable pointing inverted menu tabbed">
@@ -93,6 +113,21 @@
                         yesno_box.no
                     ) }}
                 {% endfor %}
+
+                {{ _self.level_radio(
+                        _T("Members can lend on behalf of one another:", "objectslend"),
+                        'LEND_ON_BEHALF',
+                        _T("Minimum access level allowed to lend an object on behalf of another member. The selected level and all levels above it are
+                    allowed.", "objectslend"),
+                        [
+                            { id: 'lend_behalf_disabled', value: -1, label: _T("Disabled", "objectslend"), checked: lendsprefs.LEND_ON_BEHALF == '-1' },
+                            { id: 'lend_behalf_superadmin', value:  4, label: _T("Superadmin only", "objectslend"), checked: lendsprefs.LEND_ON_BEHALF == '4' },
+                            { id: 'lend_behalf_admin', value:  3, label: _T("Admins and above", "objectslend"), checked: lendsprefs.LEND_ON_BEHALF == '3' },
+                            { id: 'lend_behalf_staff', value:  2, label: _T("Staff and above", "objectslend"), checked: lendsprefs.LEND_ON_BEHALF == '2' },
+                            { id: 'lend_behalf_manager', value:  1, label: _T("Group managers and above", "objectslend"), checked: lendsprefs.LEND_ON_BEHALF == '1' },
+                            { id: 'lend_behalf_member', value:  0, label: _T("All members", "objectslend"), checked: lendsprefs.LEND_ON_BEHALF == '0' }
+                        ]
+                ) }}
 
                 {% set ctype_list_values = {(0): _T("Choose a contribution type", "objectslend")} %}
                 {% for id, ctype in ctypes %}

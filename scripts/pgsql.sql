@@ -231,3 +231,8 @@ INSERT INTO galette_lend_parameters
 (code, is_date, is_text, is_numeric, nb_digits, value_numeric, date_creation, date_modification)
 VALUES
 ('VIEW_LIST_PRICE_SUM', FALSE, FALSE, TRUE, 0, 0, NOW(), NOW());
+
+INSERT INTO galette_lend_parameters
+(code, is_date, is_text, is_numeric, nb_digits, value_numeric, date_creation, date_modification)
+VALUES
+('LEND_ON_BEHALF', FALSE, FALSE, TRUE, 0, -1, NOW(), NOW());

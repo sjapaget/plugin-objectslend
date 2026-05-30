@@ -173,6 +173,11 @@ INSERT INTO galette_lend_parameters
 VALUES
 ('VIEW_LIST_PRICE_SUM', 0, 0, 1, 0, 0, NOW(), NOW());
 
+INSERT INTO galette_lend_parameters
+(code, is_date, is_text, is_numeric, nb_digits, value_numeric, date_creation, date_modification)
+VALUES
+('LEND_ON_BEHALF', 0, 0, 1, 0, -1, NOW(), NOW());
+
 DROP TABLE IF EXISTS galette_lend_categories_pictures;
 CREATE TABLE IF NOT EXISTS galette_lend_categories_pictures (
   category_id int(11) NOT NULL,

@@ -48,6 +48,7 @@ use Galette\Core\Db;
  * @property bool   $VIEW_LIST_PRICE_SUM
  * @property int    $THUMB_MAX_WIDTH
  * @property int    $THUMB_MAX_HEIGHT
+ * @property int    $LEND_ON_BEHALF
  */
 class Preferences
 {
@@ -153,6 +154,12 @@ class Preferences
      * Valeur : 0 = false / 1 = true
      */
     public const PARAM_ENABLE_MEMBER_RENT_OBJECT = 'ENABLE_MEMBER_RENT_OBJECT';
+
+    /**
+     * Minimum access level required to lend objects on behalf of another member
+     * -1 = disabled, 0 = all members, 1 = group managers+, 2 = staff+, 3 = admins+, 4 = superadmin only
+     */
+    public const PARAM_LEND_ON_BEHALF = 'LEND_ON_BEHALF';
 
     /**
      * Default constructor
@@ -315,4 +322,28 @@ class Preferences
     {
         return (bool)$this->prefs['VIEW_FULLSIZE'];
     }
+
+     /**
+      * Check if a given login can lend on behalf of another member
+      *
+      * @param \Galette\Core\Authentication $login Login instance
+      *
+      * @return bool
+      */
+    public function canLendOnBehalf(\Galette\Core\Authentication $login): bool
+    {
+        $level = (int)$this->prefs['LEND_ON_BEHALF'];
+        if ($level < 0) {
+            return false;
+        }
+        return match(true) {
+            $login->isSuperAdmin()    => true,
+            $login->isAdmin()         => $level <= \Galette\Core\Authentication::ACCESS_ADMIN,
+            $login->isStaff()         => $level <= \Galette\Core\Authentication::ACCESS_STAFF,
+            $login->isGroupManager()  => $level <= \Galette\Core\Authentication::ACCESS_MANAGER,
+            $login->isLogged()        => $level <= \Galette\Core\Authentication::ACCESS_USER,
+            default                   => false,
+        };
+    }
+
 }
